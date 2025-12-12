@@ -6,7 +6,7 @@ A TUI (Terminal User Interface) API client inspired by Postman, built with Go an
 
 - 🎨 Beautiful terminal UI with Bubble Tea and Catppuccin Mocha theme
 - ☕ ASCII art splash screen with coffee cup
-- ⌨️  Vim-like navigation 
+- ⌨️  Vim-like modal editing (NORMAL/INSERT modes)
 - 🚀 Support for all HTTP methods (GET, POST, PUT, DELETE, PATCH)
 - 📝 Request headers and body editing
 - 📊 Response viewing with JSON pretty-printing
@@ -36,14 +36,20 @@ Run the application:
 
 ### Keybindings
 
-#### Normal Mode
+Steepman uses **Vim-like modal editing**. You start in **NORMAL** mode for navigation, and press `i` to enter **INSERT** mode for editing fields.
+
+#### Normal Mode (Navigation)
+- `i` - Enter INSERT mode to edit the current field
 - `h` / `l` - Cycle through HTTP methods
-- `J` (Shift+j) - Move to next panel
-- `K` (Shift+k) - Move to previous panel
-- `Tab` / `Shift+Tab` - Cycle through panels
+- `j` - Move to next panel (down)
+- `k` - Move to previous panel (up)
 - `Ctrl+s` - Send HTTP request
 - `C` (Shift+c) - Open collections view
 - `q` - Quit application
+
+#### Insert Mode (Editing)
+- `Esc` - Return to NORMAL mode
+- Type freely to edit URL, headers, or body
 
 #### Collections Mode (press `C` to enter)
 - `j` / `k` - Navigate up/down through collections and requests
