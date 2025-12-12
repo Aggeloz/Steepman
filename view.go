@@ -1,3 +1,12 @@
+// Package main provides UI rendering for Steepman.
+// This file implements the View function and all sub-rendering functions
+// for different screens and components.
+//
+// Rendering architecture:
+//   - View() is the main entry point, called by Bubble Tea to render the UI
+//   - Different view modes route to specialized rendering functions
+//   - All styling uses Lipgloss for consistent appearance
+//   - The Catppuccin Mocha color scheme is applied throughout
 package main
 
 import (
@@ -7,27 +16,41 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
+// View is the main render function called by Bubble Tea to display the UI.
+// It routes to specialized rendering functions based on the current mode.
+//
+// Rendering priority (first match wins):
+//  1. Quitting message (if application is exiting)
+//  2. Splash screen (splashMode)
+//  3. Delete confirmation dialog (confirmDeleteMode)
+//  4. Collections browser (collectionsMode)
+//  5. Input prompts (saveRequestMode, newCollectionMode)
+//  6. Main request editor (normalMode)
+//
+// Returns a string containing the entire screen to be rendered.
 func (m model) View() string {
+	// Show goodbye message when exiting
 	if m.quitting {
 		return "Goodbye!\n"
 	}
 
-	// Show splash screen
+	// Route to appropriate view based on mode
+	// Show splash screen with ASCII art
 	if m.mode == splashMode {
 		return m.renderSplashScreen()
 	}
 
-	// Show delete confirmation
+	// Show delete confirmation dialog
 	if m.mode == confirmDeleteMode {
 		return m.renderConfirmDeleteView()
 	}
 
-	// Show collections view
+	// Show collections browser/manager
 	if m.mode == collectionsMode {
 		return m.renderCollectionsView()
 	}
 
-	// Show input prompt for saving/creating
+	// Show input prompts for saving/creating
 	if m.mode == saveRequestMode || m.mode == newCollectionMode {
 		return m.renderInputView()
 	}
@@ -135,19 +158,49 @@ func (m model) renderResponsePanel() string {
 }
 
 func (m model) renderHelp() string {
-	var help []string
+	var s strings.Builder
 
+	// Mode indicator
+	var modeIndicator string
 	if m.mode == normalMode {
-		help = []string{
-			"h/l: cycle methods",
-			"J/K: switch panels",
-			"C: collections",
-			"ctrl+s: send",
-			"q: quit",
+		if m.insertMode {
+			modeStyle := lipgloss.NewStyle().
+				Foreground(accentColor).
+				Bold(true)
+			modeIndicator = modeStyle.Render("-- INSERT --")
+		} else {
+			modeStyle := lipgloss.NewStyle().
+				Foreground(successColor).
+				Bold(true)
+			modeIndicator = modeStyle.Render("-- NORMAL --")
+		}
+		s.WriteString(modeIndicator)
+		s.WriteString("  ")
+	}
+
+	// Help text
+	var help []string
+	if m.mode == normalMode {
+		if m.insertMode {
+			help = []string{
+				"esc: normal mode",
+				"type to edit",
+			}
+		} else {
+			help = []string{
+				"i: insert mode",
+				"h/l: cycle methods",
+				"j/k: switch panels",
+				"C: collections",
+				"ctrl+s: send",
+				"q: quit",
+			}
 		}
 	}
 
-	return helpStyle.Render(strings.Join(help, " • "))
+	s.WriteString(helpStyle.Render(strings.Join(help, " • ")))
+
+	return s.String()
 }
 
 func (m model) renderCollectionsView() string {

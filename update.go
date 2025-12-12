@@ -1,3 +1,11 @@
+// Package main provides event handling and state updates for Steepman.
+// This file implements the Update function, which is the heart of the Bubble Tea
+// event loop. It handles all user input, mode transitions, and state changes.
+//
+// Key concepts:
+//   - Vim-like modal editing: NORMAL mode for navigation, INSERT mode for editing
+//   - Multiple view modes: splash, normal, collections, input prompts, confirmations
+//   - Asynchronous HTTP requests via Bubble Tea commands
 package main
 
 import (
@@ -6,6 +14,23 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
+// Update is the core event handler for Steepman, called by Bubble Tea for every event.
+// It receives messages (keyboard input, window resize, HTTP responses, etc.) and
+// returns an updated model and optional command to execute.
+//
+// The function handles different types of messages:
+//   - tea.WindowSizeMsg: Terminal resize events
+//   - tea.KeyMsg: All keyboard input
+//   - httpResponseMsg: Async HTTP response results
+//
+// Message handling follows this priority:
+//  1. Window resize (updates component dimensions)
+//  2. HTTP responses (updates response panel)
+//  3. Splash screen dismissal (any key exits splash)
+//  4. Input mode handlers (save/create/delete confirmation dialogs)
+//  5. INSERT mode (pass keys to focused input field)
+//  6. Collections mode navigation
+//  7. NORMAL mode navigation and commands
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	var cmds []tea.Cmd
@@ -107,11 +132,41 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 
-		// Global keybindings
+		// Insert mode handling
+		if m.insertMode {
+			switch msg.String() {
+			case "esc":
+				m.insertMode = false
+				m.blurCurrentPanel()
+				return m, nil
+			default:
+				// Pass all other keys to the focused input
+				switch m.activePanel {
+				case urlPanel:
+					m.urlInput, cmd = m.urlInput.Update(msg)
+					cmds = append(cmds, cmd)
+				case headersPanel:
+					m.headers, cmd = m.headers.Update(msg)
+					cmds = append(cmds, cmd)
+				case bodyPanel:
+					m.body, cmd = m.body.Update(msg)
+					cmds = append(cmds, cmd)
+				}
+				return m, tea.Batch(cmds...)
+			}
+		}
+
+		// Normal mode keybindings
 		switch msg.String() {
 		case "q":
 			m.quitting = true
 			return m, tea.Quit
+
+		case "i":
+			// Enter insert mode
+			m.insertMode = true
+			m.focusCurrentPanel()
+			return m, nil
 
 		case "shift+c", "C":
 			if m.mode == normalMode {
@@ -121,20 +176,18 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 
-		// Vim-like panel navigation (j/k for up/down between panels)
-		case "J", "ctrl+j":
+		// Vim-like panel navigation (j/k for down/up between panels)
+		case "j", "J":
 			if m.activePanel < responsePanel {
 				m.blurCurrentPanel()
 				m.activePanel++
-				m.focusCurrentPanel()
 			}
 			return m, nil
 
-		case "K", "ctrl+k":
+		case "k", "K":
 			if m.activePanel > urlPanel {
 				m.blurCurrentPanel()
 				m.activePanel--
-				m.focusCurrentPanel()
 			}
 			return m, nil
 
@@ -156,56 +209,20 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.body.Value(),
 			)
 
-		// Method selection (h/l for cycling through methods when in URL panel)
+		// Method selection (h/l for cycling through methods)
 		case "h":
-			if m.activePanel == urlPanel {
-				if m.methodIndex > 0 {
-					m.methodIndex--
-					m.method = getMethodByIndex(m.methodIndex)
-				}
-				return m, nil
+			if m.methodIndex > 0 {
+				m.methodIndex--
+				m.method = getMethodByIndex(m.methodIndex)
 			}
+			return m, nil
 
 		case "l":
-			if m.activePanel == urlPanel {
-				if m.methodIndex < 4 {
-					m.methodIndex++
-					m.method = getMethodByIndex(m.methodIndex)
-				}
-				return m, nil
+			if m.methodIndex < 4 {
+				m.methodIndex++
+				m.method = getMethodByIndex(m.methodIndex)
 			}
-
-		// Tab key to cycle through panels
-		case "tab":
-			m.blurCurrentPanel()
-			m.activePanel = (m.activePanel + 1) % 4
-			m.focusCurrentPanel()
 			return m, nil
-
-		case "shift+tab":
-			m.blurCurrentPanel()
-			if m.activePanel == 0 {
-				m.activePanel = 3
-			} else {
-				m.activePanel--
-			}
-			m.focusCurrentPanel()
-			return m, nil
-		}
-
-		// Update the focused input
-		switch m.activePanel {
-		case urlPanel:
-			m.urlInput, cmd = m.urlInput.Update(msg)
-			cmds = append(cmds, cmd)
-
-		case headersPanel:
-			m.headers, cmd = m.headers.Update(msg)
-			cmds = append(cmds, cmd)
-
-		case bodyPanel:
-			m.body, cmd = m.body.Update(msg)
-			cmds = append(cmds, cmd)
 		}
 	}
 
