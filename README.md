@@ -1,4 +1,4 @@
-# 🏔️ Steepman
+#  Steepman
 
 A TUI (Terminal User Interface) API client inspired by Postman, built with Go and Bubble Tea. Navigate with vim-like keybindings for a keyboard-centric workflow.
 
@@ -6,7 +6,7 @@ A TUI (Terminal User Interface) API client inspired by Postman, built with Go an
 
 - 🎨 Beautiful terminal UI with Bubble Tea and Catppuccin Mocha theme
 - ☕ ASCII art splash screen with coffee cup
-- ⌨️  Vim-like navigation (hjkl keys)
+- ⌨️  Vim-like navigation 
 - 🚀 Support for all HTTP methods (GET, POST, PUT, DELETE, PATCH)
 - 📝 Request headers and body editing
 - 📊 Response viewing with JSON pretty-printing
@@ -18,6 +18,14 @@ A TUI (Terminal User Interface) API client inspired by Postman, built with Go an
 ```bash
 go build -o steepman
 ```
+
+
+## Screenshots
+![Splash Screen](./Images/SplashScreen.png)
+
+![Main](./Images/Main.png)
+
+![Collections/Requests](./Images/Collections.png)
 
 ## Usage
 
